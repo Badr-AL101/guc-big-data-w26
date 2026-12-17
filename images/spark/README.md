@@ -1,8 +1,65 @@
 # Spark + JupyterLab image
 
-Runs JupyterLab with Spark in local mode. The same image serves as the
-standalone master and worker in compose, which overrides the command.
-Used for all Spark labs in the Big Data course (winter 2026).
+The image used for the Spark labs in the Big Data course (winter 2026):
+JupyterLab with Spark in local mode, plus the connectors for HDFS, S3,
+Postgres and Iceberg that later labs need.
+
+## Get the image
+
+Pull it:
+
+```bash
+docker pull badral101/bigdata-spark:spark-4.1.4-2026-winter
+```
+
+Or, if you are curious and would rather build it yourself, from inside
+`images/spark`:
+
+```bash
+docker build -t bigdata-spark:spark-4.1.4-2026-winter .
+```
+
+A plain build, no extra flags — Docker builds for your own CPU architecture
+automatically. What to expect:
+
+- It takes a while, around 40 minutes. Most of that is `pip` building pyspark,
+  which has no prebuilt package and compiles from source.
+- It downloads roughly 1.7 GB of jars from Maven Central, so use a connection
+  you do not mind spending. The finished image is about 3.9 GB.
+
+To change a version, override a build argument rather than editing the file:
+
+```bash
+docker build --build-arg POSTGRES_JDBC_VERSION=42.7.6 -t bigdata-spark:custom .
+```
+
+Jar versions are build `ARG`s at the top of the `Dockerfile`; the Python
+packages are pinned in `requirements.txt`.
+
+## Smoke test
+
+Start the container:
+
+```bash
+docker run --rm -p 8888:8888 badral101/bigdata-spark:spark-4.1.4-2026-winter
+```
+
+If you built it yourself, use `bigdata-spark:spark-4.1.4-2026-winter` instead.
+
+Open <http://localhost:8888> — there is no token or password. Make a new
+notebook and run:
+
+```python
+from pyspark.sql import SparkSession
+spark = SparkSession.builder.appName("smoke").getOrCreate()
+print(spark.range(1_000_000).filter("id % 3 = 0").count())
+```
+
+Expect `333334`. That means Spark started, ran a job, and returned a result.
+
+Nothing is saved: the container is started with `--rm`, so the notebook
+disappears when you stop it. That is fine for a smoke test — the labs set up
+storage properly.
 
 ## What is inside
 
@@ -19,71 +76,14 @@ Used for all Spark labs in the Big Data course (winter 2026).
 | AWS SDK v2 bundle | 2.29.52 |
 | Postgres JDBC | 42.7.7 |
 
-Spark 4.1.4 is the newest Spark with an Iceberg runtime; 4.2/4.3 have none yet.
-`hadoop-aws` and the AWS SDK are pinned to exactly what Spark 4.1.4 builds
+Spark 4.1.4 is the newest Spark with an Iceberg runtime; 4.2 and 4.3 have none
+yet. `hadoop-aws` and the AWS SDK are pinned to exactly what Spark 4.1.4 builds
 against, so the S3A stack cannot drift from `hadoop-common`.
 
-Jar versions are build `ARG`s (override with `--build-arg`); Python packages
-are pinned in `requirements.txt`, copied in and installed at build time.
+pandas and pyarrow are deliberately not installed, so `toPandas()` and the
+pandas API on Spark will not work. Add them to `requirements.txt` if you need
+them (pandas `<3`, pyarrow `<26` on Python 3.10).
 
-## Build
-
-Replace `DOCKERHUB_USER` with your Docker Hub account (lowercase — Docker
- rejects uppercase repository names).
-
-```bash
-export IMAGE=DOCKERHUB_USER/bigdata-spark:spark-4.1.4-2026-winter
-
-# Both architectures (verifies the amd64 students and arm64 Macs both build).
-docker buildx build --platform linux/amd64,linux/arm64 -t "$IMAGE" images/spark
-
-# Load the native architecture into the local daemon so you can run it.
-docker buildx build --load -t "$IMAGE" images/spark
-```
-
-`--load` takes one architecture at a time; that is why the two commands are
-separate. Pushing a multi-arch manifest needs `--push` (not done here).
-
-## Run
-
-JupyterLab with Spark in local mode, notebooks in `/work`:
-
-```bash
-docker run --rm -p 8888:8888 -p 4040:4040 -v "$PWD/work:/work" "$IMAGE"
-```
-
-Open <http://localhost:8888> — no token or password. While a Spark job runs,
-its UI is on <http://localhost:4040>.
-
-That is the only role the image launches on its own. For the standalone
-cluster, the later compose file overrides the command per service:
-
-```yaml
-command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
-# worker:
-command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
-          "spark://spark-master:7077"]
-```
-
-Ports 7077, 8080 and 8081 are exposed for exactly that.
-
-## Notes for Windows users
-
-Run the commands from Git Bash. Use `$PWD` (not `%cd%`) for the mount, and let
-Docker Desktop prompt for file sharing the first time you mount `work/`.
-
-## Notebook smoke test
-
-```python
-from pyspark.sql import SparkSession
-spark = SparkSession.builder.appName("smoke").getOrCreate()
-print(spark.range(1_000_000).filter("id % 3 = 0").count())
-```
-
-`pyspark` is pip-installed for tooling, but its bundled jars are removed at
-build time: `SPARK_HOME=/opt/spark` is set in the image, so jars always resolve
-from `/opt/spark/jars`, where the connectors live.
-
-pandas and pyarrow are deliberately not installed. Add them to
-`requirements.txt` (pandas `<3`, pyarrow `<26` on Python 3.10) if a lab needs
-`toPandas()` or the pandas API on Spark.
+The same image also runs the standalone Spark master and worker in later labs,
+where the compose file overrides the container command. You do not need to do
+anything for that now.
