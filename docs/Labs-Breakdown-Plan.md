@@ -15,4 +15,4 @@ GUC Big Data Diploma, Winter 2026/27 · 5 Saturdays · 2 labs per Saturday · 10
 | 5 | Sat 16 Jan 2027 | 9 | Cloud I | Map the course stack to managed cloud services: object storage, managed Spark, access control and cost. |
 | 5 | Sat 16 Jan 2027 | 10 | Cloud II | Deploy an end-to-end pipeline in the cloud, from ingestion to queryable tables. |
 
-Before Lab 1, complete the Big Data Labs Prerequisites document. Session times and the cloud provider for Labs 9 and 10 are to be confirmed.
+Before Lab 1, complete the Big Data Labs Prerequisites document.
