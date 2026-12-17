@@ -33,7 +33,7 @@ You should see *"Hello from Docker!"*. If Docker is not installed, follow the Do
 The image is multi-architecture: the same command works on Windows, Linux, Intel Macs and Apple Silicon (M1/M2/M3/M4) Macs.
 
 ```bash
-docker pull badral-101/bigdata-spark:spark-4.1.4-2026-winter
+docker pull badral101/bigdata-spark:spark-4.1.4-2026-winter
 ```
 
 It contains Spark 4.1.4, Python 3.10 and JupyterLab. The download is about **3.9 GB**, so do it at home on a good connection, not on the lab Wi-Fi.
@@ -43,7 +43,7 @@ It contains Spark 4.1.4, Python 3.10 and JupyterLab. The download is about **3.9
 ### a) From the terminal
 
 ```bash
-docker run --rm badral-101/bigdata-spark:spark-4.1.4-2026-winter \
+docker run --rm badral101/bigdata-spark:spark-4.1.4-2026-winter \
   python3 -c "from pyspark.sql import SparkSession; spark = SparkSession.builder.appName('smoke').getOrCreate(); print(spark.range(1_000_000).filter('id % 3 = 0').count())"
 ```
 
@@ -52,7 +52,7 @@ docker run --rm badral-101/bigdata-spark:spark-4.1.4-2026-winter \
 ### b) In JupyterLab
 
 ```bash
-docker run --rm -p 8888:8888 badral-101/bigdata-spark:spark-4.1.4-2026-winter
+docker run --rm -p 8888:8888 badral101/bigdata-spark:spark-4.1.4-2026-winter
 ```
 
 Open `http://localhost:8888` in your browser (no password), create a Python 3 notebook and run:
