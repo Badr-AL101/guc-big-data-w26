@@ -1,0 +1,5 @@
+# Python stack for the course image. Pinned; Python 3.10 from the base image
+# caps jupyterlab at 4.6.x (4.7 needs >= 3.11).
+pyspark==4.1.4
+jupyterlab==4.6.7
+psycopg[binary]==3.3.10
