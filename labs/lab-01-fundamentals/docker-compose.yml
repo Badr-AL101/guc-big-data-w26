@@ -1,0 +1,24 @@
+# Lab 1: a two-service stack.
+#   db        Postgres, its data kept in the named volume "pgdata"
+#   notebook  JupyterLab from the course image, ./notebooks bind-mounted to /work
+# The notebook reaches the database by its service name: host "db".
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: lab
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  notebook:
+    image: badral101/bigdata-spark:spark-4.1.4-2026-winter
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./notebooks:/work
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
