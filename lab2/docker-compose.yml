@@ -1,0 +1,111 @@
+# Lab 2 - Spark standalone cluster for the Big Data course (winter 2026/27).
+#
+# Four containers, all from the same course image:
+#   spark-master    the cluster manager
+#   spark-worker-1  an executor host
+#   spark-worker-2  a second executor host
+#   jupyter         the client node you work from; your driver runs here
+#
+# Start:  docker compose up -d
+# Stop:   docker compose down
+#
+# Nothing is stored on disk except your notebooks. Data for the exercises is
+# generated in memory (spark.range, createDataFrame), so the cluster can be
+# thrown away and recreated at any time.
+
+# One image for every service. Defined once here so the version is in a single
+# place; each service refers to it with *spark-image.
+x-spark-image: &spark-image badral101/bigdata-spark:spark-4.1.4-2026-winter
+
+services:
+
+  # The master. It accepts worker registrations and hands out executors to
+  # drivers. Port 7077 is the cluster port (containers only); 8080 is the
+  # Master UI, which you open in your browser to see workers and applications.
+  spark-master:
+    image: *spark-image
+    container_name: spark-master
+    hostname: spark-master
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.master.Master
+      - --host
+      - spark-master
+      - --port
+      - "7077"
+      - --webui-port
+      - "8080"
+    ports:
+      - "8080:8080"   # Master UI -> http://localhost:8080
+
+  # First worker. It registers with the master and runs executors for your
+  # applications. Cores and memory are capped on purpose: this is what the
+  # worker is allowed to offer, and two of them have to fit on a laptop.
+  # The worker retries registration on its own, so it does not matter if it
+  # starts a moment before the master is listening.
+  spark-worker-1:
+    image: *spark-image
+    container_name: spark-worker-1
+    hostname: spark-worker-1
+    depends_on:
+      - spark-master
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.worker.Worker
+      - spark://spark-master:7077
+      - --cores
+      - "2"
+      - --memory
+      - 2g
+      - --webui-port
+      - "8081"
+    ports:
+      - "8081:8081"   # Worker 1 UI -> http://localhost:8081
+
+  # Second worker. Identical to the first apart from its name and the host
+  # port for its UI, so applications get two executors to spread work across.
+  spark-worker-2:
+    image: *spark-image
+    container_name: spark-worker-2
+    hostname: spark-worker-2
+    depends_on:
+      - spark-master
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.worker.Worker
+      - spark://spark-master:7077
+      - --cores
+      - "2"
+      - --memory
+      - 2g
+      - --webui-port
+      - "8081"
+    ports:
+      - "8082:8081"   # Worker 2 UI -> http://localhost:8082
+
+  # The client node. JupyterLab runs here (the image starts it by default, with
+  # no token and no password), and so does the driver of every application you
+  # launch from a notebook. That is why the Spark application UI, port 4040,
+  # belongs to this container and not to the master.
+  #
+  # The hostname is pinned to "jupyter" so the executors on the workers can
+  # resolve the driver and call back to it. This is what makes Spark's own
+  # default for spark.driver.host correct; without it the hostname would be a
+  # container id that Docker's DNS does not resolve.
+  jupyter:
+    image: *spark-image
+    container_name: jupyter
+    hostname: jupyter
+    depends_on:
+      - spark-master
+    environment:
+      # Read by the notebooks, so the connection string lives in one place.
+      SPARK_MASTER_URL: spark://spark-master:7077
+    ports:
+      - "8888:8888"   # JupyterLab        -> http://localhost:8888
+      - "4040:4040"   # Spark application UI -> http://localhost:4040
+    volumes:
+      # Your notebooks, kept on the host so they survive `docker compose down`.
+      # A relative path on purpose: Git Bash on Windows rewrites absolute
+      # paths like /work into C:/Program Files/Git/work.
+      - ./notebooks:/work

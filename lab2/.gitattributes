@@ -1,0 +1,4 @@
+# The lab is run from Git Bash on Windows, where CRLF in a shell script breaks
+# the shebang. Keep everything in this folder checked out with LF.
+* text eol=lf
+*.ipynb text eol=lf
