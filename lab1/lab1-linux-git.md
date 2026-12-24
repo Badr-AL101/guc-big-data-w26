@@ -1,16 +1,15 @@
-# Lab 1: Fundamentals (Linux, Git, Docker)
+# Lab 1: Linux & Git Fundamentals
 
 GUC Big Data Diploma, Winter 2026/27 · Saturday 19 December 2026
 
-These are the three tools every data team relies on. Linux is where the work runs, Git keeps it versioned, and Docker makes it repeatable on any machine.
+Two of the three tools every data team relies on. Linux is where the work runs, and Git keeps it versioned. Docker, the third, is Lab 2 later today.
 
 **By the end of this lab you will have:**
 
 - a course folder you built with Linux commands,
-- that folder pushed to your own GitHub repository,
-- a small Docker Compose stack whose data survives a restart.
+- that folder pushed to your own GitHub repository.
 
-You work in **Git Bash** on Windows for everything. Docker Desktop must be running. If anything here doesn't work, check that you finished the prerequisites document first.
+You work in **Git Bash** on Windows for everything. If anything here doesn't work, check that you finished the prerequisites document first.
 
 ## Contents
 
@@ -18,10 +17,7 @@ You work in **Git Bash** on Windows for everything. Docker Desktop must be runni
 1. [Why these tools](#1-why-these-tools)
 2. [Linux and OS fundamentals](#2-linux-and-os-fundamentals)
 3. [Git essentials](#3-git-essentials)
-4. [Docker recap: isolation](#4-docker-recap-isolation)
-5. [Volumes](#5-volumes)
-6. [Compose](#6-compose)
-7. [Wrap-up checklist](#7-wrap-up-checklist)
+4. [Wrap-up checklist](#4-wrap-up-checklist)
 
 ---
 
@@ -45,13 +41,6 @@ The words we use for the rest of the course. Each section lists the ones it need
 | Remote | A copy of the repo on another machine, usually GitHub. |
 | Push | Send your new commits to the remote. |
 | Branch | A separate line of work inside the same repo. |
-| Image | A read-only template that contains an app and everything it needs. |
-| Container | A running copy of an image, isolated from the rest of the machine. |
-| Volume | Storage that lives outside a container, so the data survives when the container is removed. |
-| Bind mount | A folder on your laptop that appears inside a container. |
-| Compose | A tool that starts several containers together from one file. |
-| Service | One container definition inside a Compose file, like `db`. |
-| Port | A numbered door on a machine that a program listens on, like `8888` for Jupyter. |
 
 ---
 
@@ -59,21 +48,21 @@ The words we use for the rest of the course. Each section lists the ones it need
 
 **Overview.** Before learning the commands, see where each tool shows up in a real data team.
 
-**Terms:** OS, repository, container.
+**Terms:** OS, repository.
 
 | Tool | What it solves | Where you meet it at work |
 |---|---|---|
 | Linux | Almost every server, cluster and cloud machine runs Linux. Spark, Kafka, Airflow and databases all live there. | Logging into a server, reading logs, moving files, running jobs. |
 | Git | Pipelines, SQL and notebooks are code. Code needs history, backups and a safe way for many people to change it. | Every change to a pipeline goes through Git and gets reviewed before it runs in production. |
-| Docker | "It works on my machine." Docker packs the app and its exact setup together, so it runs the same everywhere. | Running Spark, Postgres or Airflow on your laptop exactly as they run on the server. |
+
+The third tool, **Docker**, solves "it works on my machine" by packing an app and its exact setup together. That's Lab 2.
 
 In this course every lab runs inside Docker, you keep your work in Git, and you drive both from the shell.
 
 ---
-
 ## 2. Linux and OS fundamentals
 
-**Overview.** A short look at what an operating system does, then enough Linux to move around, create files and chain commands together. This is also the base for understanding what Docker really does in section 4.
+**Overview.** A short look at what an operating system does, then enough Linux to move around, create files and chain commands together. This is also the base for understanding what Docker really does in **Lab 2**.
 
 **Terms:** OS, kernel, process, thread, terminal, shell, path, permissions, pipe.
 
@@ -326,270 +315,18 @@ The change exists only on `experiment`. `main` is untouched. We leave it there f
 
 ---
 
-## 4. Docker recap: isolation
-
-**Overview.** You already know Docker from the Data Engineering course. Here we connect it to section 2: what a container really is, why it is so light, and why Docker Desktop needs Linux running in the background.
-
-**Terms:** image, container, process, kernel.
-
-### 4.1 Image vs container
-
-- An **image** is a read-only template: an app plus everything it needs (OS files, libraries, settings).
-- A **container** is a running copy of an image. One image can start many containers, and each one gets its own private filesystem, processes and network.
-
-Like a recipe (image) and the dishes cooked from it (containers).
-
-### 4.2 Containers share the host's kernel
-
-A virtual machine (VM) pretends to be a whole computer and runs its own full OS, kernel included. That makes it heavy and slow to start.
-
-A container doesn't do that. It is **just a process** on the host, and the host's kernel keeps it behind walls: it sees only its own files, its own processes and its own network. All containers on a machine **share the same kernel**. That's why they start in a second and take little memory.
-
-But Linux containers need a **Linux** kernel, and Windows doesn't have one. So Docker Desktop quietly runs a small Linux VM using **WSL2** (Windows Subsystem for Linux), and all your containers run inside it, sharing its kernel.
-
-```
-Windows laptop
-└── WSL2: a small Linux VM, with a Linux kernel
-    ├── container 1 (process)
-    ├── container 2 (process)
-    └── container 3 (process)
-```
-
-### 4.3 Hands-on
-
-**a) One-time Git Bash fix**
-
-Git Bash rewrites anything that looks like a Linux path (for example `/tmp`) into a Windows path before Docker sees it. That breaks many Docker commands. Turn it off:
-
-```bash
-echo 'export MSYS_NO_PATHCONV=1' >> ~/.bashrc
-source ~/.bashrc
-```
-
-**b) Which kernel?**
-
-```bash
-uname -s                        # Git Bash: MINGW64_NT..., that's Windows
-docker run --rm alpine uname -a # Linux ... microsoft-standard-WSL2
-```
-
-The container reports a **Linux** kernel built by Microsoft: the WSL2 VM's kernel.
-
-**c) Two containers from one image**
-
-```bash
-docker run -d --name box1 alpine sh -c "while true; do date; sleep 5; done"
-docker run -d --name box2 alpine sh -c "while true; do date; sleep 5; done"
-docker ps                       # both running, from the same image
-```
-
-Write a file in `box1` and look for it in `box2`:
-
-```bash
-docker exec box1 sh -c "echo hello > /tmp/note.txt"
-docker exec box1 cat /tmp/note.txt     # hello
-docker exec box2 cat /tmp/note.txt     # No such file or directory
-```
-
-Each container sees only its own processes:
-
-```bash
-docker exec box1 ps            # just a few processes, the loop is PID 1
-docker logs box1               # what the container has printed
-docker logs -f box1            # follow live, Ctrl+C to stop following
-```
-
-Open a shell inside a container and look around with the commands from section 2:
-
-```bash
-docker exec -it box1 sh
-# inside: ls /, cat /etc/os-release, whoami, exit
-```
-
-If Git Bash says `the input device is not a TTY`, put `winpty` in front: `winpty docker exec -it box1 sh`.
-
-Clean up:
-
-```bash
-docker rm -f box1 box2
-```
-
----
-
-## 5. Volumes
-
-**Overview.** A container's files disappear when the container is removed. Real work (databases, notebooks, data) has to live somewhere safer. Volumes and bind mounts are that place.
-
-**Terms:** container, volume, bind mount.
-
-### 5.1 Data disappears with the container
-
-Every container starts from a clean copy of its image. Anything written inside it is lost when the container is removed. This is on purpose: containers are meant to be thrown away and recreated.
-
-### 5.2 Named volumes vs bind mounts
-
-| | Named volume | Bind mount |
-|---|---|---|
-| What | Storage created and managed by Docker | A folder on your laptop, shown inside the container |
-| Written as | `-v pgdata:/var/lib/postgresql` | `-v "$(pwd -W)/data":/data` |
-| You see the files in Windows? | No | Yes |
-| Use it for | Database files, anything only the container needs | Code, notebooks, data files you edit yourself |
-
-### Hands-on
-
-**a) See the data disappear**
-
-```bash
-docker run --rm alpine sh -c "mkdir /data && echo 'order 1' > /data/orders.txt && cat /data/orders.txt"
-docker run --rm alpine cat /data/orders.txt     # No such file: a new container, a clean copy
-```
-
-**b) Named volume**
-
-```bash
-docker volume create labdata
-docker run --rm -v labdata:/data alpine sh -c "echo 'order 1' > /data/orders.txt"
-docker run --rm -v labdata:/data alpine cat /data/orders.txt    # order 1, it survived
-docker volume ls
-```
-
-**c) Bind mount**
-
-```bash
-cd ~/big-data-labs
-docker run --rm -v "$(pwd -W)/data":/data alpine cat /data/orders.csv
-```
-
-The container reads `orders.csv` straight from your laptop. `pwd -W` gives the Windows form of the current folder (`C:/Users/...`), which is what Docker Desktop expects. On macOS or Linux use `$(pwd)`.
-
-Clean up: `docker volume rm labdata`
-
----
-
-## 6. Compose
-
-**Overview.** Real setups have several containers that work together, for example a database and a notebook. Compose describes them all in one file and starts them with one command. Most later labs start this way.
-
-**Terms:** compose, service, volume, bind mount, port.
-
-### 6.1 Why Compose
-
-- Long `docker run` commands become a short, readable file you can commit to Git.
-- One command starts or stops everything.
-- Compose puts all the services on a shared network, where each one can reach the others **by service name**.
-
-### 6.2 A two-service stack
-
-The Compose file for this lab:
-
-```yaml
-services:
-  db:
-    image: postgres:18-alpine
-    environment:
-      POSTGRES_PASSWORD: lab
-    volumes:
-      - pgdata:/var/lib/postgresql      # named volume: database files
-
-  notebook:
-    image: badral101/bigdata-spark:spark-4.1.4-2026-winter
-    ports:
-      - "8888:8888"                     # laptop port : container port
-    volumes:
-      - ./notebooks:/work               # bind mount: your notebooks
-    depends_on:
-      - db
-
-volumes:
-  pgdata:
-```
-
-| Line | Meaning |
-|---|---|
-| `services:` | The containers in this stack: `db` and `notebook`. |
-| `image:` | Which image each one starts from. |
-| `environment:` | Settings passed in. Postgres needs a password. |
-| `volumes:` | Where data lives outside the container. |
-| `ports:` | Open `localhost:8888` on your laptop and send it to port 8888 in the container. |
-| `depends_on:` | Start `db` before `notebook`. |
-
-### Hands-on
-
-**a) Start the stack**
-
-```bash
-cd ~/big-data-labs/lab-01
-mkdir notebooks
-```
-
-Create a file called `docker-compose.yml` inside `lab-01` with the content shown in 6.2. Then:
-
-```bash
-docker compose up -d         # start everything in the background
-docker compose ps            # both services running
-docker compose logs db       # the database's output
-```
-
-**b) Put data in the database**
-
-```bash
-docker compose exec db psql -U postgres -c "CREATE TABLE orders (id int, city text, amount int);"
-docker compose exec db psql -U postgres -c "INSERT INTO orders VALUES (1,'Cairo',120), (2,'Giza',80);"
-```
-
-**c) Reach the database by its service name**
-
-Open <http://localhost:8888>, create a Python 3 notebook called `orders.ipynb` and run:
-
-```python
-import psycopg
-
-conn = psycopg.connect("host=db user=postgres password=lab")
-print(conn.execute("SELECT * FROM orders").fetchall())
-```
-
-The host is `db`, the **service name**. Inside a container, `localhost` means that container itself, not your laptop and not the other containers.
-
-Now check `lab-01/notebooks` in Windows Explorer: `orders.ipynb` is there, thanks to the bind mount.
-
-**d) Restart and check the data survived**
-
-```bash
-docker compose down          # stops and removes both containers
-docker compose up -d
-docker compose exec db psql -U postgres -c "SELECT * FROM orders;"
-```
-
-The two rows are still there, because they live in the `pgdata` volume, not in the container. (`docker compose down -v` also deletes the volume, and with it the data.)
-
-**e) Commit your work**
-
-```bash
-cd ~/big-data-labs
-git add .
-git commit -m "Lab 1 compose stack"
-git push
-```
-
-**Check:** the query after the restart still returns both rows, and `lab-01/docker-compose.yml` and `lab-01/notebooks/orders.ipynb` are on GitHub.
-
-Stop the stack when you're done: `docker compose down`
-
----
-
-## 7. Wrap-up checklist
+## 4. Wrap-up checklist
 
 | Done | Item |
 |---|---|
-| ☐ | `big-data-labs` repo on GitHub with the course folders, `data/orders.csv` and `lab-01/docker-compose.yml` |
+| ☐ | `big-data-labs` repo on GitHub with the course folders, `README.md`, `hello.sh` and `data/orders.csv` |
 | ☐ | Repo link submitted |
-| ☐ | Compose stack started, data still there after `down` and `up` |
+| ☐ | A branch created, committed on, and `main` left untouched |
 
 **Self-check.** Answer each in one sentence, without looking at the terminology table:
 
 1. What's the difference between the kernel and the OS?
 2. What's the difference between the terminal and the shell?
 3. What happens to `main` when you commit on another branch?
-4. Why does Docker Desktop on Windows need WSL2?
-5. Named volume or bind mount: which for a database, which for your notebooks?
-6. In a Compose stack, why do we connect to `db` and not `localhost`?
+
+Next up: **Lab 2 - Docker Fundamentals**, which builds directly on section 2.

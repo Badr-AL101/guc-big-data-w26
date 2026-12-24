@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# Lab 2 smoke test: brings the stack up and checks that it actually works.
+# Lab 3 smoke test: brings the stack up and checks that it actually works.
 #
 #   ./smoke_test.sh
 #
 # Prints PASS or FAIL for each check and exits non-zero if any of them failed.
-# Run it from inside the lab2 folder. Works in Git Bash on Windows.
+# Run it from inside the lab3 folder. Works in Git Bash on Windows.
 
 set -u
 
@@ -76,7 +76,7 @@ from pyspark.sql.functions import col
 
 spark = (
     SparkSession.builder
-    .appName("lab2-smoke-test")
+    .appName("lab3-smoke-test")
     .master("spark://spark-master:7077")
     # The executors need to reach the driver, which lives in this container.
     .config("spark.driver.host", "jupyter")

@@ -1,15 +1,15 @@
-# Lab 2 - Spark standalone cluster
+# Lab 3 - Spark standalone cluster
 
 A small Spark cluster in Docker: one master, two workers and a JupyterLab
 client node you write notebooks in. Everything runs from the course image,
 `badral101/bigdata-spark:spark-4.1.4-2026-winter`.
 
-Lab 3 uses this same stack unchanged, so keep the folder around.
+Lab 4 uses this same stack unchanged, so keep the folder around.
 
 ## Before you start
 
 - Docker Desktop running.
-- Git Bash (Windows) or a terminal (macOS/Linux), open in this `lab2` folder.
+- Git Bash (Windows) or a terminal (macOS/Linux), open in this `lab3` folder.
 - Around 6 GB of free RAM and 4 GB of disk for the image.
 
 The first `up` pulls the image, which takes a while. After that it is cached.
@@ -17,7 +17,7 @@ The first `up` pulls the image, which takes a while. After that it is cached.
 ## Start and stop
 
 ```bash
-cd lab2
+cd lab3
 docker compose up -d
 ```
 
@@ -68,7 +68,7 @@ from pyspark.sql import SparkSession
 
 spark = (
     SparkSession.builder
-    .appName("lab2")
+    .appName("lab3")
     .master(os.environ["SPARK_MASTER_URL"])   # spark://spark-master:7077
     .getOrCreate()
 )
@@ -151,7 +151,7 @@ with `docker compose exec -T`, which asks for no terminal.
 ## Files
 
 ```
-lab2/
+lab3/
   docker-compose.yml   the four services
   smoke_test.sh        PASS/FAIL checks over the running stack
   notebooks/           bind-mounted into the jupyter container at /work

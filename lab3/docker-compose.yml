@@ -1,4 +1,4 @@
-# Lab 2 - Spark standalone cluster for the Big Data course (winter 2026/27).
+# Lab 3 - Spark standalone cluster for the Big Data course (winter 2026/27).
 #
 # Four containers, all from the same course image:
 #   spark-master    the cluster manager
