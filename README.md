@@ -11,7 +11,8 @@ Follow [docs/Labs-Prerequisites.md](docs/Labs-Prerequisites.md) at home. It gets
 | Folder | What it is |
 |---|---|
 | `docs/` | Course plan and prerequisites |
-| `labN/` | One folder per lab, with its notes, notebooks and setup files |
+| `labN/` | One folder per lab, with its notes and setup files |
+| `spark/` | The Spark labs (mainly labs 3 and 4): notebooks and the cluster they run on |
 | `images/spark/` | How the course Spark image is built (you don't need this to do the labs) |
 
 New lab folders are added each week. See [the course plan](docs/Labs-Breakdown-Plan.md) for the schedule.
